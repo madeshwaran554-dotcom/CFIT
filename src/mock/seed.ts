@@ -1,0 +1,23 @@
+import type { User,Feedback,Issue,FeatureRequest,Notification } from '../types/models';
+export const users:User[]=[
+{id:'u1',name:'Maria Santos',email:'customer@cfit.com',role:'customer',status:'Active',registeredAt:'2026-08-12'},
+{id:'u2',name:'David Miller',email:'david@example.com',role:'customer',status:'Active',registeredAt:'2026-09-03'},
+{id:'u3',name:'Sarah Chen',email:'admin@cfit.com',role:'administrator',status:'Active',registeredAt:'2026-01-15'},
+{id:'u4',name:'James Wilson',email:'james@example.com',role:'customer',status:'Inactive',registeredAt:'2026-07-20'}];
+export const feedbackSeed:Feedback[]=[
+{id:'FB-1001',customerId:'u1',customerName:'Maria Santos',title:'Dashboard loading is much faster',category:'Performance',description:'The new dashboard loads quickly and the charts are easy to understand.',rating:5,status:'Resolved',response:'Thank you. We have optimized the dashboard queries.',createdAt:'2026-11-24'},
+{id:'FB-1002',customerId:'u2',customerName:'David Miller',title:'Improve invoice download',category:'User Experience',description:'It would be helpful if invoice downloads included a date filter.',rating:4,status:'Under Review',createdAt:'2026-11-22'},
+{id:'FB-1003',customerId:'u1',customerName:'Maria Santos',title:'Mobile menu suggestion',category:'Product Feedback',description:'A more visible menu button would improve navigation on phones.',rating:4,status:'Submitted',createdAt:'2026-11-20'}];
+export const issueSeed:Issue[]=[
+{id:'ISS-1001',customerId:'u1',customerName:'Maria Santos',title:'File upload stops at 80%',type:'Bug',description:'Uploading larger attachments does not finish on the customer page.',priority:'High',severity:'High',status:'In Progress',assignee:'Sarah Chen',createdAt:'2026-11-21',updatedAt:'2026-11-26',steps:'1. Open upload form\n2. Select a 15 MB file',expected:'File should upload',actual:'Progress stops at 80%',browser:'Chrome 142',os:'Windows 11',comments:['We are checking the upload service.'],history:[{status:'Open',date:'2026-11-21'},{status:'In Progress',date:'2026-11-26'}]},
+{id:'ISS-1002',customerId:'u2',customerName:'David Miller',title:'Incorrect notification count',type:'Bug',description:'The notification badge shows one more unread item than the list.',priority:'Medium',severity:'Medium',status:'Open',assignee:'Sarah Chen',createdAt:'2026-11-25',updatedAt:'2026-11-25',browser:'Edge 142',os:'Windows 11',comments:[],history:[{status:'Open',date:'2026-11-25'}]},
+{id:'ISS-1003',customerId:'u4',customerName:'James Wilson',title:'Dark mode request',type:'Feature Request',description:'Add a dark theme for long support sessions.',priority:'Low',severity:'Low',status:'Under Review',createdAt:'2026-11-18',updatedAt:'2026-11-23',comments:['Reviewing design work.'],history:[{status:'Open',date:'2026-11-18'},{status:'Under Review',date:'2026-11-23'}]},
+{id:'ISS-1004',customerId:'u1',customerName:'Maria Santos',title:'Reset password email not received',type:'Bug',description:'Password reset email arrives after more than 10 minutes.',priority:'Urgent',severity:'Critical',status:'Resolved',assignee:'Sarah Chen',createdAt:'2026-11-10',updatedAt:'2026-11-12',comments:['Mail queue issue fixed.'],history:[{status:'Open',date:'2026-11-10'},{status:'Resolved',date:'2026-11-12'}]}];
+export const featureSeed:FeatureRequest[]=[
+{id:'FR-2001',customerId:'u1',title:'Export reports to PDF',description:'Allow users to download dashboard analytics as a PDF report.',category:'Reporting',status:'Planned',votes:42,voted:false,createdAt:'2026-11-10',comments:['Our reporting team has approved this request.']},
+{id:'FR-2002',customerId:'u2',title:'Slack notifications',description:'Send issue updates to a connected Slack channel.',category:'Integration',status:'Under Review',votes:31,voted:true,createdAt:'2026-11-15',comments:[]},
+{id:'FR-2003',customerId:'u4',title:'Custom dashboard widgets',description:'Let customers arrange widgets on their dashboards.',category:'Dashboard',status:'In Progress',votes:27,voted:false,createdAt:'2026-10-28',comments:['Design is complete. Development has started.']}];
+export const notificationSeed:Notification[]=[
+{id:'N-1',title:'Issue updated',message:'ISS-1001 is now In Progress.',read:false,createdAt:'2026-11-26 10:30',type:'issue'},
+{id:'N-2',title:'Administrator response',message:'Sarah responded to your feedback FB-1001.',read:false,createdAt:'2026-11-24 15:12',type:'feedback'},
+{id:'N-3',title:'Feature request update',message:'PDF report export has been moved to Planned.',read:true,createdAt:'2026-11-18 09:20',type:'feature'}];
