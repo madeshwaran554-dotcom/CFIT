@@ -21,6 +21,7 @@ import {
   AdminUsers,
 } from './pages/admin/AdminPages'
 import NotFound from './pages/NotFound'
+import ProfilePage from './pages/ProfilePage'
 
 function App() {
   return (
@@ -32,6 +33,7 @@ function App() {
           <Route path="/register" element={<Register />} />
           <Route element={<ProtectedRoute role="customer" />}>
             <Route element={<Layout />}>
+              <Route path="/profile" element={<ProfilePage />} />
               <Route path="/customer" element={<CustomerDashboard />} />
               <Route path="/customer/feedback" element={<FeedbackList />} />
               <Route path="/customer/feedback/new" element={<FeedbackForm />} />
@@ -47,6 +49,7 @@ function App() {
           </Route>
           <Route element={<ProtectedRoute role="administrator" />}>
             <Route element={<Layout />}>
+              <Route path="/profile" element={<ProfilePage />} />
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/feedback" element={<AdminFeedback />} />
               <Route path="/admin/issues" element={<AdminIssues />} />

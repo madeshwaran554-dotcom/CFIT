@@ -1,57 +1,125 @@
-import { createContext, useState, type ReactNode } from 'react';
-import type { Role, User } from '../types/models';
+import { useEffect, useState, type ReactNode } from 'react'
+import { axiosInstance } from '../api/axiosInstance'
+import { AuthContext } from './authContextValue'
+import type { Role, User } from '../types/models'
 
-interface AuthContextType {
-  user: User | null;
-  login: (email: string, password: string) => Promise<boolean>;
-  register: (data: { name: string; email: string; password: string; role: Role }) => Promise<boolean>;
-  logout: () => void;
+interface AuthSession {
+  token: string
+  user: User
 }
 
-export const AuthContext = createContext<AuthContextType | null>(null);
-
-function readStoredUser(): User | null {
+function roleFromToken(token: string): Role | null {
   try {
-    const raw = localStorage.getItem('cfit_user');
-    if (!raw) return null;
-    const value: unknown = JSON.parse(raw);
-    if (typeof value !== 'object' || value === null) return null;
-    const candidate = value as Partial<User>;
-    if (typeof candidate.id !== 'string' || typeof candidate.name !== 'string' || typeof candidate.email !== 'string') return null;
-    if (candidate.role !== 'customer' && candidate.role !== 'administrator') return null;
-    if (candidate.status !== 'Active' && candidate.status !== 'Inactive') return null;
-    if (typeof candidate.registeredAt !== 'string') return null;
-    return candidate as User;
+    const payload = token.split('.')[1]
+    if (!payload) return null
+    const claims = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))) as {
+      role?: unknown
+      exp?: unknown
+    }
+    if (typeof claims.exp === 'number' && claims.exp * 1000 <= Date.now()) return null
+    return claims.role === 'customer' || claims.role === 'administrator' ? claims.role : null
   } catch {
-    localStorage.removeItem('cfit_user');
-    return null;
+    return null
   }
 }
 
-function persistUser(user: User | null): void {
-  if (user) localStorage.setItem('cfit_user', JSON.stringify(user));
-  else localStorage.removeItem('cfit_user');
+function readStoredSession(): User | null {
+  try {
+    const token = localStorage.getItem('cfit_token')
+    const raw = localStorage.getItem('cfit_user')
+    if (!token || !raw) return null
+    const tokenRole = roleFromToken(token)
+    if (!tokenRole) return null
+    const value: unknown = JSON.parse(raw)
+    if (typeof value !== 'object' || value === null) return null
+    const candidate = value as Partial<User>
+    if (
+      typeof candidate.id !== 'string' ||
+      typeof candidate.name !== 'string' ||
+      typeof candidate.email !== 'string' ||
+      (candidate.status !== 'Active' && candidate.status !== 'Inactive') ||
+      typeof candidate.registeredAt !== 'string'
+    ) return null
+    return { ...candidate, role: tokenRole } as User
+  } catch {
+    localStorage.removeItem('cfit_token')
+    localStorage.removeItem('cfit_user')
+    return null
+  }
+}
+
+function normalizeSession(value: unknown): AuthSession {
+  if (typeof value !== 'object' || value === null || !('token' in value) || !('user' in value)) {
+    throw new Error('The server returned an invalid session.')
+  }
+  const { token, user } = value
+  if (typeof token !== 'string' || typeof user !== 'object' || user === null) {
+    throw new Error('The server returned an invalid session.')
+  }
+  const account = user as Partial<User>
+  if (
+    typeof account.id !== 'string' ||
+    typeof account.name !== 'string' ||
+    typeof account.email !== 'string' ||
+    (account.role !== 'customer' && account.role !== 'administrator') ||
+    (account.status !== 'Active' && account.status !== 'Inactive') ||
+    typeof account.registeredAt !== 'string'
+  ) throw new Error('The server returned an invalid user.')
+  const tokenRole = roleFromToken(token)
+  if (!tokenRole || tokenRole !== account.role) throw new Error('The server returned an invalid authentication token.')
+  return { token, user: account as User }
+}
+
+function persistSession(session: AuthSession | null): void {
+  if (session) {
+    localStorage.setItem('cfit_token', session.token)
+    localStorage.setItem('cfit_user', JSON.stringify(session.user))
+  } else {
+    localStorage.removeItem('cfit_token')
+    localStorage.removeItem('cfit_user')
+  }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(readStoredUser);
+  const [user, setUser] = useState<User | null>(readStoredSession)
 
-  const login = async (email: string, _password: string): Promise<boolean> => {
-    const role: Role = email.toLowerCase().includes('admin') ? 'administrator' : 'customer';
-    const next: User = { id: role === 'administrator' ? 'u3' : 'u1', name: role === 'administrator' ? 'Sarah Chen' : 'Maria Santos', email, role, status: 'Active', registeredAt: '2026-08-12' };
-    setUser(next);
-    persistUser(next);
-    return true;
-  };
+  useEffect(() => {
+    if (!user && (localStorage.getItem('cfit_token') || localStorage.getItem('cfit_user'))) {
+      persistSession(null)
+    }
+    const clearSession = () => {
+      persistSession(null)
+      setUser(null)
+    }
+    window.addEventListener('cfit:unauthorized', clearSession)
+    return () => window.removeEventListener('cfit:unauthorized', clearSession)
+  }, [user])
 
-  const register = async (data: { name: string; email: string; password: string; role: Role }): Promise<boolean> => {
-    const next: User = { id: `u-${Date.now()}`, name: data.name, email: data.email, role: data.role, status: 'Active', registeredAt: new Date().toISOString().slice(0, 10) };
-    setUser(next);
-    persistUser(next);
-    return true;
-  };
+  const authenticate = async (path: '/auth/login' | '/auth/register', payload: object) => {
+    const response = await axiosInstance.post<unknown>(path, payload)
+    const session = normalizeSession(response.data)
+    persistSession(session)
+    setUser(session.user)
+    return session.user
+  }
 
-  const logout = (): void => { setUser(null); persistUser(null); };
+  const login = (email: string, password: string) =>
+    authenticate('/auth/login', { email, password })
 
-  return <AuthContext.Provider value={{ user, login, register, logout }}>{children}</AuthContext.Provider>;
+  const register = (data: { name: string; email: string; password: string }) =>
+    authenticate('/auth/register', data)
+
+  const logout = () => {
+    persistSession(null)
+    setUser(null)
+  }
+
+  const refreshUser = (updated: User) => {
+    if (!user) return
+    const session = { token: localStorage.getItem('cfit_token') || '', user: updated }
+    if (session.token) persistSession(session)
+    setUser(updated)
+  }
+
+  return <AuthContext.Provider value={{ user, login, register, refreshUser, logout }}>{children}</AuthContext.Provider>
 }
