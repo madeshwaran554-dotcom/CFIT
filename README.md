@@ -1,10 +1,10 @@
 # Customer Feedback & Issue Tracking System
 
-A complete frontend-only React application for customers and administrators to submit feedback, report bugs, track issues, vote on feature requests, and manage support activity.
+CFIT is a React and TypeScript frontend for customers and administrators to submit feedback, report bugs, track issues, vote on feature requests, and manage support activity. The frontend connects to the Spring Boot REST API using Axios and JWT bearer authentication.
 
 ## Features
 
-- Mock customer and administrator authentication
+- Customer registration and customer/administrator login through the backend
 - Protected role-based routes
 - Feedback submission and management
 - Bug reporting and issue timelines
@@ -12,7 +12,8 @@ A complete frontend-only React application for customers and administrators to s
 - Notification center
 - Administrator dashboard and Kanban board
 - Responsive Tailwind CSS interface
-- LocalStorage persistence for frontend testing
+- JWT-backed session persistence and expiry handling
+- API loading, empty, and error states
 
 ## Run locally
 
@@ -23,13 +24,6 @@ npm run dev
 
 Open the address shown by Vite, usually `http://localhost:5173`.
 
-## Demo accounts
-
-Use any valid password with at least six characters:
-
-- Customer: `customer@cfit.com`
-- Administrator: `admin@cfit.com`
-
 ## Environment
 
 Copy `.env.example` to `.env`:
@@ -38,17 +32,35 @@ Copy `.env.example` to `.env`:
 VITE_API_BASE_URL=http://localhost:8080/api
 ```
 
-The current frontend does not call the real API. It uses `src/services/mockService.ts` and browser LocalStorage.
-
-## Java Spring Boot integration
-
-Later, replace mock service implementations with calls from `src/api/*.ts` and `src/services/*.ts`. Keep React components unchanged by preserving the existing service interfaces.
-
-The Axios instance is in `src/api/axiosInstance.ts`. It reads the API URL from `VITE_API_BASE_URL` and attaches a future JWT bearer token from LocalStorage.
+The Axios client in `src/api/axiosInstance.ts` reads this URL, attaches the stored bearer token, and clears the local session after an unauthorized response. Public registration always submits a customer account; administrator accounts must be provisioned by the backend.
 
 ## Build
 
 ```bash
 npm run build
+npm run lint
+npm test
 npm run preview
 ```
+
+The backend must be running and configured before login, registration, and data management can be used. The default development API URL is `http://localhost:8080/api`.
+
+## Docker Compose
+
+```bash
+copy .env.example .env
+# Set unique DATABASE_PASSWORD and JWT_SECRET values in .env
+docker compose up --build -d
+```
+
+Open the frontend at `http://localhost:5173`. The API is available at `http://localhost:8080/api`, and Swagger UI is at `http://localhost:8080/swagger-ui.html`.
+
+Use PostgreSQL 16 data through the `cfit-postgres` named volume. `docker compose down` stops containers without deleting the volume. Do not use destructive volume commands for normal updates.
+
+## Documentation
+
+- [API documentation](CFIT_API_DOCUMENTATION.md)
+- [Database documentation](CFIT_DATABASE_DOCUMENTATION.md)
+- [Testing report](CFIT_TEST_REPORT.md)
+- [Implementation report](CFIT_FINAL_PROJECT_REPORT.md)
+- [Remaining limitations](CFIT_REMAINING_LIMITATIONS.md)
